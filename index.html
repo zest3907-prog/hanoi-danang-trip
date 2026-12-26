@@ -64,6 +64,22 @@
     font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
   }
 
+  .share-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn-share {
+    appearance: none; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 40px; padding: 0 14px; border-radius: 999px;
+    background: var(--key); color: var(--on-key);
+    font: inherit; font-size: 13px; font-weight: 700;
+  }
+  .btn-share:active { transform: scale(0.97); }
+  .share-url-txt { font-size: 12px; color: var(--quiet); word-break: break-all; }
+  .share-toast {
+    font-size: 12px; font-weight: 600; color: var(--accent);
+    opacity: 0; transition: opacity 0.2s ease;
+  }
+  .share-toast.show { opacity: 1; }
+
   .tabs {
     display: grid; grid-template-columns: repeat(2, 1fr);
     background: var(--card); border-radius: 999px; padding: 4px; gap: 4px;
@@ -218,6 +234,11 @@
       <span class="hpill">70대 부모님 맞춤</span>
       <span class="hpill">하노이 3박 + 다낭 4박</span>
       <span class="hpill">귀국 위탁 15kg+</span>
+    </div>
+    <div class="share-row">
+      <button type="button" id="btnShareLink" class="btn-share">공유 링크 복사</button>
+      <span class="share-url-txt">https://is.gd/bRfzja</span>
+      <span id="shareToast" class="share-toast" aria-live="polite">복사됐어요!</span>
     </div>
   </section>
 
@@ -449,6 +470,46 @@
         wrap.appendChild(btn);
       });
       daysContainer.appendChild(wrap);
+    });
+  }
+
+  const btnShare = document.getElementById('btnShareLink');
+  const shareToast = document.getElementById('shareToast');
+  if (btnShare) {
+    btnShare.addEventListener('click', async () => {
+      const url = 'https://is.gd/bRfzja';
+      let copied = false;
+      try {
+        if (navigator.share && navigator.share) {
+          await navigator.share({ title: '하노이·다낭 가족여행 일정', url });
+          return;
+        }
+      } catch (e) {}
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        }
+      } catch (e) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
+      if (shareToast) {
+        shareToast.textContent = copied ? '링크 복사됐어요!' : url;
+        shareToast.classList.add('show');
+        clearTimeout(btnShare._t);
+        btnShare._t = setTimeout(() => shareToast.classList.remove('show'), 2200);
+      }
     });
   }
 
