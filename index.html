@@ -110,6 +110,19 @@
   }
   .map-name { font-size: 15px; font-weight: 700; }
   .map-addr { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .flight-links { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .flight-link-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 52px; padding: 10px 14px; border-radius: 14px;
+    background: var(--key); color: var(--on-key);
+    text-decoration: none;
+  }
+  .flight-link-btn.secondary {
+    background: var(--fill); color: var(--text);
+  }
+  .flight-link-main { font-size: 14px; font-weight: 700; display: block; }
+  .flight-link-sub { font-size: 12px; opacity: 0.82; display: block; margin-top: 2px; }
+  .flight-link-arrow { font-size: 16px; font-weight: 700; flex-shrink: 0; }
   .btn-map {
     display: inline-flex; align-items: center; gap: 5px;
     min-height: 40px; padding: 0 12px; border-radius: 999px;
@@ -338,15 +351,27 @@
       <div class="fact-row"><span class="fact-k">국제선 다구간 (4인)</span><span class="fact-v">469,900원~/인 · 총 1,879,600원~</span></div>
       <div class="fact-row"><span class="fact-k">국내선 편도 (4인)</span><span class="fact-v">106,400원~/인 · 총 425,600원~</span></div>
       <div class="fact-row"><span class="fact-k" style="font-weight:700;color:var(--text);">3구간 항공 합계</span><span class="fact-v" style="font-size:15px;">576,300원~/인 · 총 2,305,200원~</span></div>
+      <div class="flight-links">
+        <a target="_blank" rel="noopener" class="flight-link-btn" href="https://flight.naver.com/flights/international/ICN-HAN-20270313/DAD-ICN-20270320?adult=4&amp;fareType=Y&amp;via=0">
+          <span>
+            <span class="flight-link-main">네이버 항공권 · 국제선 예약·가격 보기</span>
+            <span class="flight-link-sub">3/13(토) 인천→하노이 · 3/20(토) 다낭→인천 (4인 직항)</span>
+          </span>
+          <span class="flight-link-arrow">›</span>
+        </a>
+        <a target="_blank" rel="noopener" class="flight-link-btn secondary" href="https://flight.naver.com/flights/international/HAN-DAD-20270316?adult=4&amp;fareType=Y">
+          <span>
+            <span class="flight-link-main">네이버 항공권 · 국내선 예약·가격 보기</span>
+            <span class="flight-link-sub">3/16(화) 하노이→다낭 편도 (4인 · 약 1시간 25분)</span>
+          </span>
+          <span class="flight-link-arrow">›</span>
+        </a>
+      </div>
       <div class="note-box">
         조건: <strong>첫 출발 오전 11시 이전(10:35) · 귀국 저녁 6시 이전(16:15)</strong> · 전 구간 베트남항공 직항(23kg 무료 위탁 기준). 국내선은 같은 가격의 <strong>12:45→14:10 / 14:40→16:05</strong>로도 바꿀 수 있어요. 최종 결제 화면에서 특가 클래스별 무료 위탁 kg 포함 여부만 꼭 확인하세요!
       </div>
       <div class="note-plain">
         2026-12-26 20:52 네이버 항공권 실조회 기준(성인 4명 · 일반석 · 모든 결제수단). 비교: 대한항공 낮 귀국(15:45→22:05) 697,100원~/인, 비엣젯 낮 귀국(16:20→22:40) 372,828원~/인(수하물 0kg 주의). 카드 할인 적용 시 국제선은 소폭 내려가요.
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-        <a target="_blank" rel="noopener" class="btn-map" href="https://flight.naver.com/flights/international/ICN-HAN-20270313/DAD-ICN-20270320?adult=4&fareType=Y&via=0">국제선 다구간 보기</a>
-        <a target="_blank" rel="noopener" class="btn-map" href="https://flight.naver.com/flights/international/HAN-DAD-20270316?adult=4&fareType=Y">국내선 편도 보기</a>
       </div>
     </div>
 
