@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>하노이·다낭 가족여행</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --accent: #0F766E;
+    --accent-bg: rgb(15 118 110 / .10);
+    --warn: #B45309;
+    --warn-bg: rgb(180 83 9 / .12);
+    --r-card: 20px;
+    --r-in: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --accent: #2DD4BF;
+      --accent-bg: rgb(45 212 191 / .14);
+      --warn: #FBBF24;
+      --warn-bg: rgb(251 191 36 / .15);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--ground); color: var(--text); }
+  body {
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .glyph { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; }
+
+  .hero {
+    background: #103235 url(_platform/backdrops/e1.jpg) center / cover;
+    color: #fff; border-radius: var(--r-card); padding: 20px;
+    display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+  }
+  .hero h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .hero p { margin: 4px 0 0; font-size: 13px; color: rgb(255 255 255 / .82); }
+  .hero-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hpill {
+    background: rgb(255 255 255 / .16); color: #fff;
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+  }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    background: var(--card); border-radius: 999px; padding: 4px; gap: 4px;
+  }
+  .tab-btn {
+    appearance: none; border: 0; background: transparent; color: var(--quiet);
+    font: inherit; font-size: 14px; font-weight: 600;
+    min-height: 44px; border-radius: 999px; cursor: pointer;
+  }
+  .tab-btn.active { background: var(--key); color: var(--on-key); }
+
+  .card {
+    background: var(--card); border-radius: var(--r-card); padding: 16px;
+    display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+  .cap { font-size: 12px; color: var(--quiet); }
+
+  /* Embedded Google Map */
+  .map-box {
+    border-radius: 16px; overflow: hidden; background: var(--fill);
+    display: flex; flex-direction: column;
+  }
+  .map-frame { width: 100%; height: 240px; border: 0; display: block; }
+  .map-meta {
+    padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .map-name { font-size: 15px; font-weight: 700; }
+  .map-addr { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .btn-map {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 40px; padding: 0 12px; border-radius: 999px;
+    background: var(--key); color: var(--on-key);
+    font-size: 13px; font-weight: 600; text-decoration: none; flex-shrink: 0;
+  }
+
+  .quick-maps {
+    border-top: 1px solid var(--fill); padding-top: 10px;
+  }
+  .quick-maps summary {
+    cursor: pointer; font-size: 13px; font-weight: 600; color: var(--quiet);
+    list-style: none; padding: 6px 0; min-height: 36px; display: flex; align-items: center;
+  }
+  .quick-maps summary::-webkit-details-marker { display: none; }
+  .quick-maps summary::after { content: " ▾"; font-size: 12px; margin-left: 4px; }
+  .quick-maps[open] summary::after { content: " ▴"; }
+  .place-pills { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+  .place-pill {
+    display: inline-flex; align-items: center; min-height: 34px; padding: 0 10px;
+    border-radius: 999px; background: var(--fill); color: var(--text);
+    font-size: 12px; font-weight: 600; text-decoration: none;
+  }
+  .map-pc-note { font-size: 12px; color: var(--quiet); line-height: 1.45; margin-top: -2px; }
+
+  /* Day filter chips */
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: none; min-width: 0;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    appearance: none; border: 0; flex-shrink: 0; min-height: 40px; padding: 0 13px;
+    border-radius: 999px; background: var(--fill); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--key); color: var(--on-key); }
+
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .day-city {
+    font-size: 12px; font-weight: 700; color: var(--accent);
+    background: var(--accent-bg); padding: 3px 9px; border-radius: 999px;
+  }
+  .day-theme { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  .stop-btn {
+    appearance: none; border: 0; background: transparent; color: inherit; text-align: left;
+    width: 100%; font: inherit; padding: 11px 8px; border-radius: var(--r-in);
+    display: flex; align-items: flex-start; gap: 10px; cursor: pointer; min-height: 54px;
+    transition: background 120ms ease-out;
+  }
+  .stop-btn:hover, .stop-btn.active { background: var(--fill); }
+  .stop-time {
+    font-size: 12px; font-weight: 700; color: var(--accent);
+    min-width: 68px; flex-shrink: 0; padding-top: 2px;
+  }
+  .stop-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .stop-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .stop-desc { font-size: 13px; color: var(--quiet); line-height: 1.45; }
+  .stop-link {
+    font-size: 11.5px; color: var(--accent); font-weight: 600; text-decoration: none; margin-top: 2px; display: inline-block;
+  }
+
+  /* Flight / info tables */
+  .fact-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 9px 0; font-size: 13.5px;
+    border-bottom: 1px solid var(--fill);
+  }
+  .fact-row:last-child { border-bottom: 0; }
+  .fact-k { color: var(--quiet); flex-shrink: 0; }
+  .fact-v { font-weight: 600; text-align: right; }
+  .note-box {
+    background: var(--warn-bg); color: var(--warn);
+    border-radius: var(--r-in); padding: 11px 13px;
+    font-size: 13px; line-height: 1.5; font-weight: 500;
+  }
+  .note-plain {
+    background: var(--fill); color: var(--quiet);
+    border-radius: var(--r-in); padding: 11px 13px;
+    font-size: 13px; line-height: 1.5;
+  }
+
+  /* Checklist */
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 11px 4px; cursor: pointer; min-height: 48px;
+  }
+  .check-box {
+    width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; margin-top: 1px;
+    border: 1.5px solid var(--quiet); display: grid; place-items: center;
+  }
+  .check-item.done .check-box { background: var(--key); border-color: var(--key); color: var(--on-key); }
+  .check-box svg { width: 14px; height: 14px; opacity: 0; }
+  .check-item.done .check-box svg { opacity: 1; }
+  .check-title { font-size: 14px; font-weight: 600; }
+  .check-desc { font-size: 12.5px; color: var(--quiet); margin-top: 2px; line-height: 1.45; }
+  .check-item.done .check-title { text-decoration: line-through; color: var(--quiet); }
+
+  .hidden { display: none !important; }
+  .panel { display: flex; flex-direction: column; gap: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1>하노이 · 다낭 가족여행</h1>
+      <p>2027.03.13(토) ~ 03.20(토) · 7박 8일 · 4인</p>
+    </div>
+    <div class="hero-pills">
+      <span class="hpill">70대 부모님 맞춤</span>
+      <span class="hpill">하노이 3박 + 다낭 4박</span>
+      <span class="hpill">귀국 위탁 15kg+</span>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="plan">일정 · 지도</button>
+    <button type="button" class="tab-btn" data-tab="info">항공 · 비용</button>
+  </nav>
+
+  <!-- TAB 1: PLAN + GOOGLE MAP -->
+  <section id="panel-plan" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">선택한 장소 지도</h2>
+        <span class="cap">아래 일정을 누르면 핀이 이동해요</span>
+      </div>
+      <div class="map-box">
+        <iframe id="gmapFrame" class="map-frame" src="https://maps.google.com/maps?q=21.028667,105.852148&z=15&output=embed" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <div class="map-meta">
+          <div style="min-width:0;flex:1;">
+            <div class="map-name" id="mapName">호안끼엠 호수</div>
+            <div class="map-addr" id="mapAddr">Hoan Kiem, Ha Noi · 상시 개방 (평지 산책로)</div>
+          </div>
+          <div id="mapLinksWrap">
+            <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="han_airport" href="https://maps.google.com/?cid=16636572602869098164&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="lotte_hanoi" href="https://maps.google.com/?cid=7058890704503841915&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map" data-map-link="hoan_kiem" href="https://maps.google.com/?cid=124622409024774670&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="st_joseph" href="https://maps.google.com/?cid=10427370394078927246&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="quan_an_ngon" href="https://maps.google.com/?cid=5162517836559873849&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="ho_chi_minh" href="https://maps.google.com/?cid=7065731937148685644&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="literature" href="https://maps.google.com/?cid=6345017207668727582&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="pho_10" href="https://maps.google.com/?cid=17916388403015504363&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="cafe_giang" href="https://maps.google.com/?cid=18204465083517399907&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="water_puppet" href="https://maps.google.com/?cid=5647135313407683868&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="tran_quoc" href="https://maps.google.com/?cid=8537321010862041966&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="buncha_hl" href="https://maps.google.com/?cid=9108413969528951015&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="lotte_deck" href="https://maps.google.com/?cid=11772240902238758323&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="dad_airport" href="https://maps.google.com/?cid=15540026886627918988&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="hyatt_danang" href="https://maps.google.com/?cid=2515068952480721832&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="my_khe" href="https://maps.google.com/?cid=16932280753858696620&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="marble" href="https://maps.google.com/?cid=13577824764986909893&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="hoi_an" href="https://maps.google.com/?cid=3410266756653147580&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="bana_hills" href="https://maps.google.com/?cid=6652863794353109257&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="pink_church" href="https://maps.google.com/?cid=10667305290167009145&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="han_market" href="https://maps.google.com/?cid=10426483548095678271&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="cong_caphe" href="https://maps.google.com/?cid=9168270420797327174&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="madame_lan" href="https://maps.google.com/?cid=14048210979961660194&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="linh_ung" href="https://maps.google.com/?cid=6973769743848298603&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          <a target="_blank" rel="noopener" class="btn-map hidden" data-map-link="dragon_bridge" href="https://maps.google.com/?cid=329807663884316974&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">구글지도 열기</a>
+          </div>
+        </div>
+      </div>
+      <details class="quick-maps">
+        <summary>장소별 구글지도 바로가기 (25곳)</summary>
+        <div class="place-pills">
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=16636572602869098164&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">노이 바이 국제 공항 (HAN)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=7058890704503841915&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">하노이 펄 호텔 (가성비 4성 추천)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=124622409024774670&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">호안끼엠 호수</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=10427370394078927246&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">성 요셉 대성당</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=5162517836559873849&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">꽌안응온 (실내 한식당급 쾌적)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=7065731937148685644&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">호찌민 묘소</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=6345017207668727582&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">하노이 문묘</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=17916388403015504363&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">퍼10 리 꾸옥 수 (대표 소고기 쌀국수)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=18204465083517399907&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">카페 지앙 (에그커피 원조)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=5647135313407683868&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">탕롱 수상인형극장</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=8537321010862041966&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">쩐꾸옥 사원 (서호 평지 사원)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=9108413969528951015&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">분짜 흐엉리엔 (오바마 분짜)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=11772240902238758323&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">롯데센터 하노이 전망대 (65층)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=15540026886627918988&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">다낭 국제공항 (DAD)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=2515068952480721832&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">살라 다낭비치 호텔 (가성비 4성 추천)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=16932280753858696620&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">미케 비치</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=13577824764986909893&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">오행산 (마블마운틴)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=3410266756653147580&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">호이안 올드타운</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=6652863794353109257&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">바나힐 썬월드 (골든브릿지)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=10667305290167009145&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">다낭 대성당 (핑크성당)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=10426483548095678271&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">한시장 (기념품·커피)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=9168270420797327174&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">콩카페 (한강점)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=14048210979961660194&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">마담 란 (다낭 가족식사 대표)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=6973769743848298603&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">선짜반도 영흥사 (해수관음상)</a>
+          <a target="_blank" rel="noopener" class="place-pill" href="https://maps.google.com/?cid=329807663884316974&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA">용다리 (드래곤 브릿지)</a>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div id="dayChips" class="chips"></div>
+      <div id="daysContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: FLIGHTS & BUDGET -->
+  <section id="panel-info" class="panel hidden">
+    <div class="card">
+      <h2 class="card-title">확정 항공 스케줄 (오전 11시 전 출발 · 저녁 6시 전 귀국)</h2>
+      <div class="fact-row"><span class="fact-k">출국 (3/13 토)</span><span class="fact-v">VN0417 · 10:35 ICN → 13:25 HAN (4h50m)</span></div>
+      <div class="fact-row"><span class="fact-k">국내선 (3/16 화)</span><span class="fact-v">베트남항공 · 10:35 HAN → 12:00 DAD (1h25m)</span></div>
+      <div class="fact-row"><span class="fact-k">귀국 (3/20 토)</span><span class="fact-v">베트남항공 · 16:15 DAD → 22:35 ICN (직항)</span></div>
+      <div class="fact-row"><span class="fact-k">국제선 다구간 (4인)</span><span class="fact-v">469,900원~/인 · 총 1,879,600원~</span></div>
+      <div class="fact-row"><span class="fact-k">국내선 편도 (4인)</span><span class="fact-v">106,400원~/인 · 총 425,600원~</span></div>
+      <div class="fact-row"><span class="fact-k" style="font-weight:700;color:var(--text);">3구간 항공 합계</span><span class="fact-v" style="font-size:15px;">576,300원~/인 · 총 2,305,200원~</span></div>
+      <div class="note-box">
+        조건: <strong>첫 출발 오전 11시 이전(10:35) · 귀국 저녁 6시 이전(16:15)</strong> · 전 구간 베트남항공 직항(23kg 무료 위탁 기준). 국내선은 같은 가격의 <strong>12:45→14:10 / 14:40→16:05</strong>로도 바꿀 수 있어요. 최종 결제 화면에서 특가 클래스별 무료 위탁 kg 포함 여부만 꼭 확인하세요!
+      </div>
+      <div class="note-plain">
+        2026-12-26 20:52 네이버 항공권 실조회 기준(성인 4명 · 일반석 · 모든 결제수단). 비교: 대한항공 낮 귀국(15:45→22:05) 697,100원~/인, 비엣젯 낮 귀국(16:20→22:40) 372,828원~/인(수하물 0kg 주의). 카드 할인 적용 시 국제선은 소폭 내려가요.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <a target="_blank" rel="noopener" class="btn-map" href="https://flight.naver.com/flights/international/ICN-HAN-20270313/DAD-ICN-20270320?adult=4&fareType=Y&via=0">국제선 다구간 보기</a>
+        <a target="_blank" rel="noopener" class="btn-map" href="https://flight.naver.com/flights/international/HAN-DAD-20270316?adult=4&fareType=Y">국내선 편도 보기</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">4인 예상 예산 (실조회 항공 반영)</h2>
+      <div class="fact-row"><span class="fact-k">항공 3구간 (4인, 베트남항공 직항)</span><span class="fact-v">약 231만 원~</span></div>
+      <div class="fact-row"><span class="fact-k">숙소 7박 (4성 객실 2개)</span><span class="fact-v">약 95 ~ 145만 원</span></div>
+      <div class="fact-row"><span class="fact-k">식비·카페 (8일, 로컬+실내)</span><span class="fact-v">약 50 ~ 75만 원</span></div>
+      <div class="fact-row"><span class="fact-k">조인 투어·그랩·입장료</span><span class="fact-v">약 45 ~ 70만 원</span></div>
+      <div class="fact-row"><span class="fact-k">마사지·기념품·예비비</span><span class="fact-v">약 25 ~ 40만 원</span></div>
+      <div class="fact-row"><span class="fact-k" style="font-weight:700;color:var(--text);">4인 총 예상 합계</span><span class="fact-v" style="font-size:15px;">약 446 ~ 561만 원</span></div>
+      <div class="cap">항공은 2026-12-26 네이버 항공권 실조회 기준(카드 할인 전), 숙소·현지 비용은 참고용 추정치예요.</div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">3월 평균 날씨 · 옷차림</h2>
+      <div class="fact-row"><span class="fact-k">하노이 (3월)</span><span class="fact-v">최고 23.5°C / 최저 18.7°C · 가벼운 이슬비 가능</span></div>
+      <div class="fact-row"><span class="fact-k">다낭 (3월)</span><span class="fact-v">최고 28.4°C / 최저 22.1°C · 맑은 건기</span></div>
+      <div class="note-plain">하노이·바나힐 정상은 선선할 수 있어 부모님용 <strong>얇은 긴팔 겉옷(바람막이/가디건)</strong>과 <strong>접이식 우산</strong>을 꼭 챙겨 주세요.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const PLACES = {"han_airport": {"name": "노이 바이 국제 공항 (HAN)", "addr": "Noi Bai, Ha Noi", "lat": 21.2178, "lng": 105.802551, "zoom": 13, "url": "https://maps.google.com/?cid=16636572602869098164&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "24시간 운영"}, "lotte_hanoi": {"name": "하노이 펄 호텔 (가성비 4성 추천)", "addr": "6 Ng. Báo Khánh, Hoàn Kiếm, Hà Nội", "lat": 21.030532, "lng": 105.850332, "zoom": 16, "url": "https://maps.google.com/?cid=7058890704503841915&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "24시간 프런트 · 호안끼엠 바로 옆 · 평점 4.6"}, "hoan_kiem": {"name": "호안끼엠 호수", "addr": "Hoan Kiem, Ha Noi", "lat": 21.028667, "lng": 105.852148, "zoom": 15, "url": "https://maps.google.com/?cid=124622409024774670&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "상시 개방 (평지 산책로)"}, "st_joseph": {"name": "성 요셉 대성당", "addr": "1 P. Nhà Thờ, Hoàn Kiếm, Hà Nội", "lat": 21.028596, "lng": 105.848861, "zoom": 16, "url": "https://maps.google.com/?cid=10427370394078927246&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "월~토 08:00~11:00, 14:00~17:00 (일요일 내부 휴무)"}, "quan_an_ngon": {"name": "꽌안응온 (실내 한식당급 쾌적)", "addr": "18 P. Phan Bội Châu, Cửa Nam, Hà Nội", "lat": 21.026302, "lng": 105.843376, "zoom": 16, "url": "https://maps.google.com/?cid=5162517836559873849&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 06:30~22:00"}, "ho_chi_minh": {"name": "호찌민 묘소", "addr": "1 Hùng Vương, Điện Biên, Ba Đình, Hà Nội", "lat": 21.036897, "lng": 105.834667, "zoom": 15, "url": "https://maps.google.com/?cid=7065731937148685644&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "화~목·토~일 07:30~11:00 (월·금 휴무)"}, "literature": {"name": "하노이 문묘", "addr": "58 Quốc Tử Giám, Đống Đa, Hà Nội", "lat": 21.028118, "lng": 105.835669, "zoom": 16, "url": "https://maps.google.com/?cid=6345017207668727582&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 08:00~17:00 (평지 위주)"}, "pho_10": {"name": "퍼10 리 꾸옥 수 (대표 소고기 쌀국수)", "addr": "10 P. Lý Quốc Sư, Hoàn Kiếm, Hà Nội", "lat": 21.03047, "lng": 105.84876, "zoom": 16, "url": "https://maps.google.com/?cid=17916388403015504363&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "일 06:00~21:45 · 깔끔한 국물·평점 4.1"}, "cafe_giang": {"name": "카페 지앙 (에그커피 원조)", "addr": "39 P. Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội", "lat": 21.033466, "lng": 105.854518, "zoom": 16, "url": "https://maps.google.com/?cid=18204465083517399907&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 07:00~22:30"}, "water_puppet": {"name": "탕롱 수상인형극장", "addr": "57B Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội", "lat": 21.031683, "lng": 105.853347, "zoom": 16, "url": "https://maps.google.com/?cid=5647135313407683868&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 09:00~22:00 (약 50분 착석 관람)"}, "tran_quoc": {"name": "쩐꾸옥 사원 (서호 평지 사원)", "addr": "46 Thanh Niên, Tây Hồ, Hà Nội", "lat": 21.047871, "lng": 105.836874, "zoom": 16, "url": "https://maps.google.com/?cid=8537321010862041966&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "월 07:30~11:00, 13:30~17:00 · 평점 4.4"}, "buncha_hl": {"name": "분짜 흐엉리엔 (오바마 분짜)", "addr": "24 P. Lê Văn Hưu, Cửa Nam, Hà Nội", "lat": 21.018137, "lng": 105.853893, "zoom": 16, "url": "https://maps.google.com/?cid=9108413969528951015&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 08:00~20:00 · 평점 4.0"}, "lotte_deck": {"name": "롯데센터 하노이 전망대 (65층)", "addr": "54 P. Liễu Giai, Giảng Võ, Hà Nội", "lat": 21.032102, "lng": 105.812671, "zoom": 15, "url": "https://maps.google.com/?cid=11772240902238758323&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 09:30~22:30 · 실내 엘리베이터 · 평점 4.5"}, "dad_airport": {"name": "다낭 국제공항 (DAD)", "addr": "Hoa Cuong, Da Nang", "lat": 16.05698, "lng": 108.202537, "zoom": 13, "url": "https://maps.google.com/?cid=15540026886627918988&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "24시간 운영 (시내까지 차량 10~15분)"}, "hyatt_danang": {"name": "살라 다낭비치 호텔 (가성비 4성 추천)", "addr": "36-38 Lâm Hoành, An Hải, Đà Nẵng", "lat": 16.062224, "lng": 108.245181, "zoom": 16, "url": "https://maps.google.com/?cid=2515068952480721832&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "24시간 프런트 · 미케비치 바로 앞 · 평점 4.7"}, "my_khe": {"name": "미케 비치", "addr": "My Khe Beach, Da Nang", "lat": 16.061694, "lng": 108.246935, "zoom": 14, "url": "https://maps.google.com/?cid=16932280753858696620&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "상시 개방 (해 질 녘 산책 추천)"}, "marble": {"name": "오행산 (마블마운틴)", "addr": "81 Huyền Trân Công Chúa, Ngũ Hành Sơn, Da Nang", "lat": 16.00371, "lng": 108.263161, "zoom": 15, "url": "https://maps.google.com/?cid=13577824764986909893&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 07:00~17:30 (엘리베이터 이용)"}, "hoi_an": {"name": "호이안 올드타운", "addr": "Old Town, Minh An, Hoi An", "lat": 15.877148, "lng": 108.32862, "zoom": 15, "url": "https://maps.google.com/?cid=3410266756653147580&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "늦은 오후~야경(소원배·등불) 추천"}, "bana_hills": {"name": "바나힐 썬월드 (골든브릿지)", "addr": "Ba Na, Da Nang", "lat": 16.026563, "lng": 108.032813, "zoom": 14, "url": "https://maps.google.com/?cid=6652863794353109257&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 08:00~22:00 (케이블카 이동)"}, "pink_church": {"name": "다낭 대성당 (핑크성당)", "addr": "156 Trần Phú, Hải Châu, Đà Nẵng", "lat": 16.066667, "lng": 108.223187, "zoom": 16, "url": "https://maps.google.com/?cid=10667305290167009145&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "월~토 08:00~11:30, 13:30~16:30 (일요일 휴무)"}, "han_market": {"name": "한시장 (기념품·커피)", "addr": "119 Trần Phú, Hải Châu, Đà Nẵng", "lat": 16.068299, "lng": 108.224239, "zoom": 16, "url": "https://maps.google.com/?cid=10426483548095678271&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 06:00~19:00"}, "cong_caphe": {"name": "콩카페 (한강점)", "addr": "98-96 Bạch Đằng, Hải Châu, Đà Nẵng", "lat": 16.069049, "lng": 108.224877, "zoom": 16, "url": "https://maps.google.com/?cid=9168270420797327174&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 07:00~23:30 (코코넛 스무디 커피)"}, "madame_lan": {"name": "마담 란 (다낭 가족식사 대표)", "addr": "04 Bạch Đằng, Hải Châu, Đà Nẵng", "lat": 16.081406, "lng": 108.223253, "zoom": 16, "url": "https://maps.google.com/?cid=14048210979961660194&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "매일 06:30~21:30"}, "linh_ung": {"name": "선짜반도 영흥사 (해수관음상)", "addr": "Thọ Quang, Son Tra, Da Nang", "lat": 16.099049, "lng": 108.277645, "zoom": 14, "url": "https://maps.google.com/?cid=6973769743848298603&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "전용 차량으로 해수관음상 앞까지 이동"}, "dragon_bridge": {"name": "용다리 (드래곤 브릿지)", "addr": "Cầu Rồng, An Hải, Đà Nẵng", "lat": 16.061104, "lng": 108.227693, "zoom": 15, "url": "https://maps.google.com/?cid=329807663884316974&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "hours": "상시 (금·토·일 밤 9시 불/물 쇼)"}};
+  const DAYS = [{"id": "d1", "label": "D1 3/13(토)", "city": "하노이", "theme": "하노이 도착 · 호안끼엠 가벼운 산책", "stops": [["10:35→13:25", "han_airport", "베트남항공 VN0417 (ICN→HAN 직항) 도착 후 전용 차량(또는 그랩 7인승)으로 숙소 이동"], ["체크인", "lotte_hanoi", "짐 풀고 부모님 1~2시간 휴식 · 엘리베이터/조식 쾌적"], ["오후", "hoan_kiem", "평지 위주로 호수 한 바퀴 가볍게 산책"], ["오후", "st_joseph", "토요일 오후 개방 · 대성당 외관/내부 기념사진"], ["저녁", "quan_an_ngon", "실내 쾌적한 베트남 가정식·분짜·쌀국수로 첫 식사"]]}, {"id": "d2", "label": "D2 3/14(일)", "city": "하노이", "theme": "하노이 핵심 명소 · 수상인형극 (호찌민 묘소 운영일)", "stops": [["오전 08:30", "ho_chi_minh", "월·금 휴무라 일요일 오전 배치! 외관·바딘광장 산책"], ["오전 10:30", "literature", "평지 정원 산책, 그늘 벤치 많아 부모님께 편안함"], ["점심", "pho_10", "깔끔한 소고기 쌀국수 — 호불호 적고 호안끼엠 바로 옆"], ["오후", "cafe_giang", "따뜻한 에그커피로 잠깐 쉬어가기"], ["오후 16:10", "water_puppet", "50분 착석 관람이라 체력 부담 없는 필수 코스"]]}, {"id": "d3", "label": "D3 3/15(월)", "city": "하노이", "theme": "서호·쩐꾸옥 사원 & 전망대 (장거리 이동 없는 여유 코스)", "stops": [["오전 09:30", "tran_quoc", "서호 위 가장 오래된 평지 사원 (점심 브레이크 11:00 전 여유 관람)"], ["점심", "buncha_hl", "숯불 돼지고기 분짜 (오바마 분짜 · 실내 좌석)"], ["오후", "lotte_deck", "엘리베이터로 65층 하노이 시내 파노라마 조망 & 휴식"], ["저녁", "lotte_hanoi", "숙소 복귀 후 여유롭게 저녁 · 선택으로 인근 마사지 60~90분"]]}, {"id": "d4", "label": "D4 3/16(화)", "city": "하노이 → 다낭", "theme": "국내선 이동 · 다낭 리조트 체크인 & 휴양", "stops": [["10:35 출발", "han_airport", "베트남항공 직항 HAN→DAD (1h25m · 동일가 12:45/14:40 선택 가능)"], ["12:00 도착", "dad_airport", "다낭 도착 (공항→숙소 차량 약 20분)"], ["체크인", "hyatt_danang", "4박 연박! 오션뷰·평지 산책로·수영장 휴식"], ["해 질 녘", "my_khe", "선선해지는 오후 5시 무렵 모래사장 가볍게 산책"]]}, {"id": "d5", "label": "D5 3/17(수)", "city": "다낭·호이안", "theme": "오행산(엘리베이터) & 호이안 등불 야경", "stops": [["오전", "hyatt_danang", "리조트 조식 & 오전 여유로운 휴식"], ["오후 14:00", "marble", "유료 엘리베이터 타고 정상 전망대·동굴 관람 (계단 최소화)"], ["늦은 오후", "hoi_an", "그랩 7인승 호출(약 35분) · 노을 질 때 올드타운 산책"], ["저녁", "hoi_an", "강변 레스토랑 저녁 + 소원배 탑승 후 리조트 복귀"]]}, {"id": "d6", "label": "D6 3/18(목)", "city": "다낭", "theme": "바나힐 골든브릿지 (케이블카 중심)", "stops": [["오전 08:30", "bana_hills", "붐비기 전 왕복 셔틀/그랩 출발 · 케이블카 탑승"], ["오전~점심", "bana_hills", "골든브릿지 사진 + 프랑스 마을 실내 뷔페 점심 (얇은 긴팔 챙기기!)"], ["오후", "hyatt_danang", "15시 전후 복귀 후 90분 아로마/발 마사지 & 휴식"]]}, {"id": "d7", "label": "D7 3/19(금)", "city": "다낭", "theme": "다낭 시내 · 쇼핑 & 용다리 불쇼 야경", "stops": [["오전 09:30", "linh_ung", "선짜반도 해수관음상 — 차로 앞까지 올라가 바다 조망"], ["점심", "madame_lan", "깔끔한 정원형 베트남 음식점 (반쎄오·쌀국수·분짜)"], ["오후", "pink_church", "금요일 정상 개방 · 다낭 대성당 외관/정원 사진"], ["오후", "han_market", "커피·말린망고·기념품 쇼핑 (위탁수하물 15kg+ 여유 있게!)"], ["오후", "cong_caphe", "코코넛 스무디 커피로 한강 뷰 휴식"], ["밤 21:00", "dragon_bridge", "금요일 밤 9시 용다리 불·물 쇼 관람 (리조트 복귀 전 핵심!)"]]}, {"id": "d8", "label": "D8 3/20(토)", "city": "다낭 → 인천", "theme": "여유로운 마지막 오전 & 오후 귀국 (16:15 출발)", "stops": [["오전", "hyatt_danang", "조식 후 마지막 해변 산책 · 짐 패킹 (캐리어 무게 확인)"], ["13:45 도착", "dad_airport", "출발 2시간 30분 전 공항 도착 · 무료 위탁 수속 (23kg 기준)"], ["16:15→22:35", "dad_airport", "베트남항공 직항 DAD → ICN 귀국 (저녁 6시 이전 출발)"]]}];
+
+// Tabs
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const panels = {
+    plan: document.getElementById('panel-plan'),
+    info: document.getElementById('panel-info')
+  };
+  tabBtns.forEach(b => b.addEventListener('click', () => {
+    tabBtns.forEach(x => x.classList.toggle('active', x === b));
+    Object.entries(panels).forEach(([k, el]) => el.classList.toggle('hidden', k !== b.dataset.tab));
+  }));
+
+  // Google Map switcher (real Google Maps Embed iframe for web browsers)
+  const gmapFrame = document.getElementById('gmapFrame');
+  const mapName = document.getElementById('mapName');
+  const mapAddr = document.getElementById('mapAddr');
+  const mapLinkEls = document.querySelectorAll('[data-map-link]');
+  let activeKey = 'hoan_kiem';
+
+  function selectPlace(key, btnEl) {
+    const p = PLACES[key];
+    if (!p) return;
+    activeKey = key;
+    const src = 'https://maps.google.com/maps?q=' + p.lat.toFixed(6) + ',' + p.lng.toFixed(6) + '&z=' + p.zoom + '&output=embed';
+    if (gmapFrame.getAttribute('src') !== src) gmapFrame.setAttribute('src', src);
+    mapName.textContent = p.name;
+    mapAddr.textContent = p.addr + ' · ' + p.hours;
+    mapLinkEls.forEach(el => el.classList.toggle('hidden', el.dataset.mapLink !== key));
+    document.querySelectorAll('.stop-btn').forEach(x => x.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    gmapFrame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Day chips + schedule
+  let activeDay = 'all';
+  const dayChips = document.getElementById('dayChips');
+  const daysContainer = document.getElementById('daysContainer');
+
+  function renderDayChips() {
+    dayChips.innerHTML = '';
+    const all = [{ id: 'all', label: '전체 8일' }, ...DAYS.map(d => ({ id: d.id, label: d.label }))];
+    all.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (activeDay === item.id ? ' active' : '');
+      b.textContent = item.label;
+      b.addEventListener('click', () => {
+        activeDay = item.id;
+        renderDayChips();
+        renderDays();
+      });
+      dayChips.appendChild(b);
+    });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderDays() {
+    daysContainer.innerHTML = '';
+    const list = activeDay === 'all' ? DAYS : DAYS.filter(d => d.id === activeDay);
+    list.forEach(d => {
+      const wrap = document.createElement('div');
+      wrap.style.borderTop = '1px solid var(--fill)';
+      wrap.style.paddingTop = '12px';
+
+      const head = document.createElement('div');
+      head.className = 'day-head';
+      head.innerHTML = '<div><strong style="font-size:15px;">' + esc(d.label) + '</strong><div class="day-theme">' + esc(d.theme) + '</div></div><span class="day-city">' + esc(d.city) + '</span>';
+      wrap.appendChild(head);
+
+      d.stops.forEach(([time, key, note]) => {
+        const p = PLACES[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stop-btn' + (activeKey === key ? ' active' : '');
+        btn.innerHTML =
+          '<span class="stop-time">' + esc(time) + '</span>' +
+          '<span class="stop-body">' +
+            '<span class="stop-name">' + esc(p.name) + '</span>' +
+            '<span class="stop-desc">' + esc(note) + '</span>' +
+            '<span class="stop-link">지도에서 위치 보기</span>' +
+          '</span>';
+        btn.addEventListener('click', () => selectPlace(key, btn));
+        wrap.appendChild(btn);
+      });
+      daysContainer.appendChild(wrap);
+    });
+  }
+
+  renderDayChips();
+  renderDays();
+})();
+</script>
+</body>
+</html>
